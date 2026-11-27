@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { Product, Order, Customer } from "../../types";
+import { mockBaseQuery } from "../../lib/mockBaseQuery";
 
 interface User {
   id: string;
@@ -28,9 +29,14 @@ interface UpdateOrderStatusRequest {
 
 export const apiSlice = createApi({
   reducerPath: "api",
-  baseQuery: fetchBaseQuery({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
-  }),
+  // Default: built-in mock backend (db.json + localStorage) so the deployed app works.
+  // Set NEXT_PUBLIC_USE_JSON_SERVER=true to use a real json-server instead.
+  baseQuery:
+    process.env.NEXT_PUBLIC_USE_JSON_SERVER === "true"
+      ? fetchBaseQuery({
+          baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
+        })
+      : mockBaseQuery,
 
 
 
@@ -39,7 +45,7 @@ export const apiSlice = createApi({
     login: builder.mutation<User, LoginRequest>({
       async queryFn({ email, password }, _api, _extraOptions, baseQuery) {
         const result = await baseQuery(
-          `/users?email=${email}&password=${password}`
+          `/users?email=${encodeURIComponent(email.trim())}&password=${encodeURIComponent(password)}`
         );
 
         if (result.error) {
